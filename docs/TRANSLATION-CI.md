@@ -107,6 +107,21 @@ Exit 0 allows existing findings and fixes. Exit 1 means at least one new blockin
 
 The summary retains the current total in `blocking`. In baseline mode it also reports `baselineBlocking`, `newBlocking` and `resolvedBlocking`. Locally, `--keys` adds `newItems` alongside the full `items`. For most findings, an issue that changes wording at the same path with the same reason counts as existing. A changed reason counts as a resolution plus a new finding. Removing a key from both files is invisible to parity checks. Keep tests for keys used by your application.
 
+For example, use three small JSON files in the repository root:
+
+| File | Contents |
+| --- | --- |
+| `route.json` | `{"trip":"From {from} to {to}"}` |
+| `old.json` | `{"trip":"Départ {from}"}` |
+| `new.json` | `{"trip":"Trajet"}` |
+
+```sh
+node scripts/check-translations.mjs route.json new.json --baseline route.json old.json --fail-placeholders --keys
+node scripts/check-translations.mjs route.json new.json --fail-placeholders --keys
+```
+
+The old translation already lost `{to}`; the new one also loses `{from}`. Both current comparisons report `blocking: 1` at `trip`. With the baseline, `baselineBlocking: 1` and `newBlocking: 0` give exit 0 because the key and reason are unchanged. Without the baseline, the current placeholder mismatch gives exit 1. Run the full check before a release or when reviewing a change to an already-blocking message. It flags unresolved problems in the current files, but cannot tell which placeholder was lost since the earlier translation; compare the earlier and current messages to identify that change.
+
 Simple ICU plurals can include named fields such as `{user}` inside a branch. Branch order can change, but dropping a name or moving it to another selector triggers review. More complex syntax such as plural offsets still needs manual review. When an unsupported pattern causes a placeholder mismatch, editing either message renews the finding under `--strict` or `--fail-placeholders`. The comparison stays in memory and the report omits both messages.
 
 Use the PR base SHA each time so fixes stay fixed. Keep running the full comparison periodically. Use the full check for a new locale with no baseline.
